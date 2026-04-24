@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MERNG Student Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #08172b;
+      --card: rgba(255, 255, 255, 0.08);
+      --panel: #0f2342;
+      --panel-strong: #122a4a;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #edf2f7;
+      --muted: #9bb1ce;
+      --accent: #7c3aed;
+      --accent-soft: rgba(124, 58, 237, 0.12);
+      --success: #22c55e;
+      --danger: #f87171;
+      --shadow: 0 25px 80px rgba(0, 0, 0, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at top left, #223a6a 0%, #08172b 40%, #030812 100%);
+      color: var(--text);
+    }
+
+    .page {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 32px 24px 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(2.2rem, 2.5vw, 3rem);
+      letter-spacing: -0.04em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 640px;
+      line-height: 1.6;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+    }
+
+    .panel h2 {
+      margin: 0 0 16px;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .student-table {
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    thead {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    th,
+    td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    tbody tr {
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.05);
+      transform: translateX(3px);
+    }
+
+    .clickable {
+      color: #93c5fd;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .chip {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 0.92rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .summary-card {
+      display: grid;
+      gap: 18px;
+    }
+
+    .summary-card .box {
+      padding: 18px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .summary-card .box strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+
+    .summary-card .box span {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 7, 18, 0.85);
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+      z-index: 20;
+    }
+
+    .modal.open {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .modal-panel {
+      width: min(100%, 920px);
+      max-height: min(100vh - 48px, 760px);
+      overflow-y: auto;
+      padding: 28px;
+      background: rgba(8, 21, 47, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .close-button {
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 1.3rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .field {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .field input {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      padding: 14px 16px;
+      font-size: 1rem;
+    }
+
+    .marks-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 22px;
+    }
+
+    .marks-table th,
+    .marks-table td {
+      padding: 14px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.97rem;
+    }
+
+    .marks-table th {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    .marks-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .marks-table input {
+      width: 100px;
+      appearance: none;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 10px 12px;
+      text-align: right;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .modal-footer .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+      gap: 14px;
+      width: min(100%, 580px);
+    }
+
+    .status-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .status-card span:first-child {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+
+    .status-card strong {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .save-button {
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #7c3aed, #22c55e);
+      color: white;
+      font-size: 1rem;
+      padding: 16px 24px;
+      cursor: pointer;
+      box-shadow: 0 18px 32px rgba(34, 197, 94, 0.18);
+      transition: transform 0.2s ease;
+    }
+
+    .save-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .message {
+      margin-top: 16px;
+      min-height: 22px;
+      font-size: 0.95rem;
+    }
+
+    .message.success {
+      color: var(--success);
+    }
+
+    .message.error {
+      color: var(--danger);
+    }
+
+    @media (max-width: 880px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .marks-table input {
+        width: 100%;
+      }
+
+      .status-card {
+        padding: 14px;
+      }
+
+      .modal-footer {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>MERNG Student Dashboard</h1>
+        <p>View and edit student records, marks, GPA and grade in a modern dashboard. Click any registration number to open the editor.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="panel student-table">
+        <h2>Students</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Reg. No</th>
+              <th>Name</th>
+              <th>Total</th>
+              <th>GPA</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
+          <tbody id="student-list">
+            <tr><td colspan="5">Loading students...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <aside class="panel summary-card">
+        <div class="box">
+          <strong>Total Students</strong>
+          <span id="student-count">0</span>
+        </div>
+        <div class="box">
+          <strong>Highest GPA</strong>
+          <span id="highest-gpa">--</span>
+        </div>
+        <div class="box">
+          <strong>Top Grade</strong>
+          <span id="top-grade">--</span>
+        </div>
+      </aside>
+    </div>
+
+    <div id="message" class="message"></div>
+  </div>
+
+  <div id="student-modal" class="modal" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3>Edit student details</h3>
+          <p id="modal-subtitle" style="margin:0;color:var(--muted);font-size:0.95rem;">Update registration number, name, and marks.</p>
+        </div>
+        <button class="close-button" id="close-modal">×</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="modal-regno">Registration Number</label>
+          <input id="modal-regno" type="text" />
+        </div>
+        <div class="field">
+          <label for="modal-name">Name</label>
+          <input id="modal-name" type="text" />
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:22px;">
+        <h2>Marks breakdown</h2>
+        <table class="marks-table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Max</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="marks-body"></tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <div class="status-grid">
+          <div class="status-card">
+            <span>Total Score</span>
+            <strong id="modal-total">0</strong>
+          </div>
+          <div class="status-card">
+            <span>Grade</span>
+            <strong id="modal-grade">--</strong>
+          </div>
+          <div class="status-card">
+            <span>GPA</span>
+            <strong id="modal-gpa">--</strong>
+          </div>
+        </div>
+        <button class="save-button" id="save-modal">Save student</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const studentListEl = document.getElementById('student-list');
+    const studentCountEl = document.getElementById('student-count');
+    const highestGpaEl = document.getElementById('highest-gpa');
+    const topGradeEl = document.getElementById('top-grade');
+    const mainMessage = document.getElementById('message');
+    const modal = document.getElementById('student-modal');
+    const closeModalButton = document.getElementById('close-modal');
+    const modalRegno = document.getElementById('modal-regno');
+    const modalName = document.getElementById('modal-name');
+    const marksBody = document.getElementById('marks-body');
+    const modalTotal = document.getElementById('modal-total');
+    const modalGrade = document.getElementById('modal-grade');
+    const modalGpa = document.getElementById('modal-gpa');
+    const saveModalButton = document.getElementById('save-modal');
+
+    let students = [];
+    let selectedRegno = null;
+    let detailData = null;
+
+    function setMessage(text, type = 'success') {
+      mainMessage.textContent = text;
+      mainMessage.className = 'message ' + type;
+      if (text) {
+        setTimeout(() => {
+          mainMessage.textContent = '';
+          mainMessage.className = 'message';
+        }, 5000);
+      }
+    }
+
+    function openModal() {
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      detailData = null;
+    }
+
+    function computeGrade(total, grades) {
+      const score = Math.round(total);
+      const grade = grades.find((item) => score >= item.start && score <= item.end);
+      return grade || { grade: 'N/A', gpa: 0 };
+    }
+
+    function updateModalSummary() {
+      if (!detailData) return;
+      const total = Array.from(document.querySelectorAll('.mark-input')).reduce((sum, input) => {
+        return sum + Number(input.value || 0);
+      }, 0);
+      const gradeInfo = computeGrade(total, detailData.grades);
+      modalTotal.textContent = total.toFixed(2);
+      modalGrade.textContent = gradeInfo.grade;
+      modalGpa.textContent = gradeInfo.gpa.toFixed(2);
+      return { total, gradeInfo };
+    }
+
+    async function loadStudents() {
+      try {
+        const response = await fetch('/api/students');
+        students = await response.json();
+        renderStudentTable();
+        updateSummaryCards();
+      } catch (err) {
+        studentListEl.innerHTML = '<tr><td colspan="5">Unable to load students.</td></tr>';
+      }
+    }
+
+    function renderStudentTable() {
+      if (!students.length) {
+        studentListEl.innerHTML = '<tr><td colspan="5">No students found.</td></tr>';
+        return;
+      }
+
+      studentListEl.innerHTML = '';
+      students.forEach((student) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><span class="clickable">${student.regno}</span></td>
+          <td>${student.name}</td>
+          <td>${student.total.toFixed(2)}</td>
+          <td>${student.gpa.toFixed(2)}</td>
+          <td>${student.grade}</td>
+        `;
+        row.querySelector('.clickable').addEventListener('click', () => openStudentEditor(student.regno));
+        studentListEl.appendChild(row);
+      });
+    }
+
+    function updateSummaryCards() {
+      studentCountEl.textContent = students.length;
+      if (!students.length) {
+        highestGpaEl.textContent = '--';
+        topGradeEl.textContent = '--';
+        return;
+      }
+      const highest = Math.max(...students.map((student) => student.gpa));
+      highestGpaEl.textContent = highest.toFixed(2);
+      const top = students.reduce((best, student) => {
+        return student.gpa > best.gpa ? student : best;
+      }, students[0]);
+      topGradeEl.textContent = top.grade;
+    }
+
+    async function openStudentEditor(regno) {
+      try {
+        const response = await fetch(`/api/students/${regno}`);
+        if (!response.ok) {
+          throw new Error('Unable to load student details');
+        }
+
+        detailData = await response.json();
+        selectedRegno = regno;
+        modalRegno.value = detailData.regno;
+        modalName.value = detailData.name;
+        marksBody.innerHTML = detailData.marks
+          .map(
+            (mark) => `
+              <tr>
+                <td>${mark.headname}</td>
+                <td>${mark.total}</td>
+                <td><input class="mark-input" data-hid="${mark.hid}" type="number" step="0.25" min="0" max="${mark.total}" value="${mark.marks}" /></td>
+              </tr>
+            `
+          )
+          .join('');
+
+        document.querySelectorAll('.mark-input').forEach((input) => {
+          input.addEventListener('input', updateModalSummary);
+        });
+
+        updateModalSummary();
+        openModal();
+      } catch (error) {
+        setMessage(error.message, 'error');
+      }
+    }
+
+    async function saveStudent() {
+      if (!detailData) return;
+      const newRegno = modalRegno.value.trim();
+      const newName = modalName.value.trim();
+      if (!newRegno || !newName) {
+        setMessage('Reg. number and name are required.', 'error');
+        return;
+      }
+
+      const marks = Array.from(document.querySelectorAll('.mark-input')).map((input) => ({
+        hid: Number(input.dataset.hid),
+        marks: Number(input.value || 0),
+      }));
+
+      try {
+        const response = await fetch(`/api/students/${selectedRegno}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ regno: newRegno, name: newName, marks }),
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Save failed');
+        }
+
+        const saved = await response.json();
+        setMessage('Student saved successfully!', 'success');
+        closeModal();
+        await loadStudents();
+        const updatedRegno = saved.regno;
+        selectedRegno = updatedRegno;
+      } catch (error) {
+        setMessage(error.message, 'error');
+      }
+    }
+
+    closeModalButton.addEventListener('click', closeModal);
+    saveModalButton.addEventListener('click', saveStudent);
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) {
+        closeModal();
+      }
+    });
+
+    loadStudents();
+  </script>
+</body>
+</html>
